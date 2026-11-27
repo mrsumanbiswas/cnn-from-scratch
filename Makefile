@@ -3,9 +3,9 @@ NVCC      ?= nvcc
 ARCH      ?= sm_75
 
 INCFLAGS  := -Iinclude -Ithird_party
-CXXFLAGS  := -std=c++20 -O3 -Wall -Wextra -Wpedantic $(INCFLAGS)
-DBGFLAGS  := -std=c++20 -O0 -g -fsanitize=address,undefined -Wall -Wextra -Wpedantic $(INCFLAGS)
-NVFLAGS   := -std=c++20 -O3 -arch=$(ARCH) $(INCFLAGS)
+CXXFLAGS  := -std=c++17 -O3 -Wall -Wextra -Wpedantic $(INCFLAGS)
+DBGFLAGS  := -std=c++17 -O0 -g -fsanitize=address,undefined -Wall -Wextra -Wpedantic $(INCFLAGS)
+NVFLAGS   := -std=c++17 -O3 -arch=$(ARCH) $(INCFLAGS)
 
 BUILD_DIR := build
 REF_SRCS  := $(wildcard ref/*.cpp)

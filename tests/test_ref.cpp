@@ -70,8 +70,91 @@ static void test_linear() {
     std::printf("[test_ref] Linear forward & backward: PASS\n");
 }
 
+static void test_conv2d_4x4() {
+    Tensor x(1, 1, 4, 4);
+    x.data = {
+        1.0f, 1.0f, 1.0f, 1.0f,
+        1.0f, 2.0f, 1.0f, 1.0f,
+        1.0f, 1.0f, 3.0f, 1.0f,
+        1.0f, 1.0f, 1.0f, 1.0f
+    };
+
+    Tensor w(1, 1, 3, 3);
+    w.data = {
+        1.0f, 1.0f, 1.0f,
+        1.0f, 2.0f, 1.0f,
+        1.0f, 1.0f, 1.0f
+    };
+
+    Tensor b(1);
+    b.data = {0.5f};
+
+    Tensor y(1, 1, 4, 4);
+    conv2d_forward_ref(x, w, b, y, /*pad=*/1, /*stride=*/1);
+
+    assert_close(y, {
+         6.5f,  8.5f,  8.5f,  5.5f,
+         8.5f, 15.5f, 13.5f,  8.5f,
+         7.5f, 13.5f, 17.5f,  9.5f,
+         5.5f,  9.5f,  9.5f,  8.5f
+    });
+
+    Tensor dy(1, 1, 4, 4, 1.0f);
+    Tensor dx(1, 1, 4, 4), dw(1, 1, 3, 3), db(1);
+    conv2d_backward_ref(x, w, dy, dx, dw, db, /*pad=*/1, /*stride=*/1);
+
+    assert_close(db, {16.0f});
+    assert_close(dx, {
+        5.0f,  7.0f,  7.0f, 5.0f,
+        7.0f, 10.0f, 10.0f, 7.0f,
+        7.0f, 10.0f, 10.0f, 7.0f,
+        5.0f,  7.0f,  7.0f, 5.0f
+    });
+    assert_close(dw, {
+        13.0f, 15.0f, 12.0f,
+        15.0f, 19.0f, 15.0f,
+        12.0f, 15.0f, 13.0f
+    });
+
+    std::printf("[test_ref] Conv2D 4x4 forward & backward: PASS\n");
+}
+
+static void test_maxpool2d_4x4() {
+    Tensor x(1, 1, 4, 4);
+    x.data = {
+        1.0f, 5.0f, 4.0f, 2.0f,
+        2.0f, 3.0f, 0.0f, 8.0f,
+        9.0f, 1.0f, 4.0f, 6.0f,
+        3.0f, 2.0f, 7.0f, 5.0f
+    };
+
+    Tensor y(1, 1, 2, 2);
+    std::vector<int> argmax;
+    maxpool2d_forward_ref(x, y, argmax, /*kernel=*/2, /*stride=*/2);
+
+    assert_close(y, {5.0f, 8.0f, 9.0f, 7.0f});
+    assert((argmax == std::vector<int>{1, 7, 8, 14}));
+
+    Tensor dy(1, 1, 2, 2);
+    dy.data = {10.0f, 20.0f, 30.0f, 40.0f};
+
+    Tensor dx(1, 1, 4, 4);
+    maxpool2d_backward_ref(dy, argmax, dx);
+
+    assert_close(dx, {
+         0.0f, 10.0f,  0.0f,  0.0f,
+         0.0f,  0.0f,  0.0f, 20.0f,
+        30.0f,  0.0f,  0.0f,  0.0f,
+         0.0f,  0.0f, 40.0f,  0.0f
+    });
+
+    std::printf("[test_ref] MaxPool2D 4x4 forward & backward: PASS\n");
+}
+
 int main() {
     test_relu();
     test_linear();
+    test_conv2d_4x4();
+    test_maxpool2d_4x4();
     return 0;
 }

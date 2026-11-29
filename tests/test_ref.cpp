@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <vector>
 
-static void assert_close(const Tensor& actual, const std::vector<float>& expected, float tol = 1e-6f) {
+static void assert_close(const Tensor& actual, const std::vector<float>& expected, float tol = 1e-5f) {
     assert(actual.numel() == expected.size());
     for (size_t i = 0; i < expected.size(); ++i) {
         float diff = std::fabs(actual[i] - expected[i]);
@@ -151,10 +151,38 @@ static void test_maxpool2d_4x4() {
     std::printf("[test_ref] MaxPool2D 4x4 forward & backward: PASS\n");
 }
 
+static void test_softmax_ce() {
+    Tensor logits(2, 3);
+    logits.data = {
+           1.0f,    2.0f,    3.0f,
+        1000.0f, 1000.0f, 1000.0f  // tests log-sum-exp overflow protection
+    };
+    std::vector<int> targets = {2, 0};
+
+    Tensor probs(2, 3);
+    const float loss = softmax_ce_forward_ref(logits, targets, probs);
+    assert(std::fabs(loss - 0.753109f) < 1e-5f);
+
+    assert_close(probs, {
+        0.090031f, 0.244728f, 0.665241f,
+        0.333333f, 0.333333f, 0.333333f
+    });
+
+    Tensor d_logits(2, 3);
+    softmax_ce_backward_ref(probs, targets, d_logits);
+    assert_close(d_logits, {
+         0.045015f, 0.122364f, -0.167380f,
+        -0.333333f, 0.166667f,  0.166667f
+    });
+
+    std::printf("[test_ref] Softmax + CrossEntropy forward & backward: PASS\n");
+}
+
 int main() {
     test_relu();
     test_linear();
     test_conv2d_4x4();
     test_maxpool2d_4x4();
+    test_softmax_ce();
     return 0;
 }

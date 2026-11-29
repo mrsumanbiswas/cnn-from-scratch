@@ -23,3 +23,7 @@ void conv2d_backward_ref(const Tensor& x, const Tensor& w, const Tensor& dy,
 void maxpool2d_forward_ref(const Tensor& x, Tensor& y, std::vector<int>& argmax,
                            int kernel = 2, int stride = 2);
 void maxpool2d_backward_ref(const Tensor& dy, const std::vector<int>& argmax, Tensor& dx);
+
+// Softmax + Cross-Entropy Loss: logits (N, C), targets [N] -> returns mean loss, fills probs (N, C)
+float softmax_ce_forward_ref(const Tensor& logits, const std::vector<int>& targets, Tensor& probs);
+void softmax_ce_backward_ref(const Tensor& probs, const std::vector<int>& targets, Tensor& d_logits);

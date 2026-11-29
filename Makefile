@@ -1,43 +1,47 @@
-CXX       ?= g++
-NVCC      ?= nvcc
-ARCH      ?= sm_75
+CXX       := g++
+NVCC      := nvcc
+CXXFLAGS  := -std=c++17 -O3 -Wall -Wextra -Wpedantic -Iinclude -Ithird_party
+DBGFLAGS  := -std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Wpedantic -Iinclude -Ithird_party
+NVCCFLAGS := -std=c++17 -O3 -arch=sm_75 -Iinclude -Ithird_party
 
-INCFLAGS  := -Iinclude -Ithird_party
-CXXFLAGS  := -std=c++17 -O3 -Wall -Wextra -Wpedantic $(INCFLAGS)
-DBGFLAGS  := -std=c++17 -O0 -g -fsanitize=address,undefined -Wall -Wextra -Wpedantic $(INCFLAGS)
-NVFLAGS   := -std=c++17 -O3 -arch=$(ARCH) $(INCFLAGS)
+REF_SRCS     := $(wildcard ref/*.cpp)
+DATASET_SRCS := src/dataset.cpp
+CUDA_SRCS    := $(wildcard kernels/*.cu)
 
-BUILD_DIR := build
-REF_SRCS  := $(wildcard ref/*.cpp)
-KERN_SRCS := $(wildcard kernels/*.cu)
-
-.PHONY: all cpu gpu debug prep test train clean
+.PHONY: all cpu debug gpu test clean
 
 all: cpu
 
-$(BUILD_DIR):
-	@mkdir -p $(BUILD_DIR)
+cpu: build/test_ref build/gradcheck build/train_cpu
 
-cpu: $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) tests/test_ref.cpp $(REF_SRCS) -o $(BUILD_DIR)/test_ref
-	$(CXX) $(CXXFLAGS) tests/gradcheck.cpp $(REF_SRCS) -o $(BUILD_DIR)/gradcheck
+build/test_ref: tests/test_ref.cpp $(REF_SRCS) | build
+	$(CXX) $(CXXFLAGS) $^ -o $@
 
-debug: $(BUILD_DIR)
-	$(CXX) $(DBGFLAGS) tests/test_ref.cpp $(REF_SRCS) -o $(BUILD_DIR)/test_ref_dbg
-	$(CXX) $(DBGFLAGS) tests/gradcheck.cpp $(REF_SRCS) -o $(BUILD_DIR)/gradcheck_dbg
+build/gradcheck: tests/gradcheck.cpp $(REF_SRCS) | build
+	$(CXX) $(CXXFLAGS) $^ -o $@
 
-gpu: $(BUILD_DIR)
-	$(NVCC) $(NVFLAGS) tests/test_kernels.cu $(REF_SRCS) $(KERN_SRCS) -o $(BUILD_DIR)/test_kernels
+build/train_cpu: src/train_cpu.cpp $(DATASET_SRCS) $(REF_SRCS) | build
+	$(CXX) $(CXXFLAGS) $^ -o $@
 
-prep: $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) tools/prep.cpp -o $(BUILD_DIR)/prep
+debug: build/test_ref_dbg build/gradcheck_dbg
 
-train: $(BUILD_DIR)
-	$(NVCC) $(NVFLAGS) src/train.cpp src/layers.cpp src/model.cpp src/dataset.cpp src/metrics.cpp $(KERN_SRCS) -o $(BUILD_DIR)/train
+build/test_ref_dbg: tests/test_ref.cpp $(REF_SRCS) | build
+	$(CXX) $(DBGFLAGS) $^ -o $@
+
+build/gradcheck_dbg: tests/gradcheck.cpp $(REF_SRCS) | build
+	$(CXX) $(DBGFLAGS) $^ -o $@
+
+gpu: build/test_kernels
+
+build/test_kernels: tests/test_kernels.cu $(CUDA_SRCS) | build
+	$(NVCC) $(NVCCFLAGS) $^ -o $@
 
 test: cpu
-	./$(BUILD_DIR)/test_ref
-	./$(BUILD_DIR)/gradcheck
+	./build/test_ref
+	./build/gradcheck
+
+build:
+	mkdir -p build
 
 clean:
-	rm -rf $(BUILD_DIR)/*
+	rm -rf build/*

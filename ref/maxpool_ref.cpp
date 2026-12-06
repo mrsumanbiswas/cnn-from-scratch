@@ -2,7 +2,8 @@
 #include <cassert>
 #include <limits>
 
-void maxpool2d_forward_ref(const Tensor& x, Tensor& y, std::vector<int>& argmax,
+template <typename T>
+void maxpool2d_forward_ref(const BasicTensor<T>& x, BasicTensor<T>& y, std::vector<int>& argmax,
                            int kernel, int stride) {
     const int N = x.n;
     const int C = x.c;
@@ -19,7 +20,7 @@ void maxpool2d_forward_ref(const Tensor& x, Tensor& y, std::vector<int>& argmax,
         for (int c = 0; c < C; ++c) {
             for (int oh = 0; oh < H_out; ++oh) {
                 for (int ow = 0; ow < W_out; ++ow) {
-                    float max_val = -std::numeric_limits<float>::infinity();
+                    T max_val = -std::numeric_limits<T>::infinity();
                     int max_idx = -1;
 
                     for (int kh = 0; kh < kernel; ++kh) {
@@ -27,7 +28,7 @@ void maxpool2d_forward_ref(const Tensor& x, Tensor& y, std::vector<int>& argmax,
                         for (int kw = 0; kw < kernel; ++kw) {
                             const int iw = ow * stride + kw;
                             const size_t in_idx = x.idx(n, c, ih, iw);
-                            const float val = x[in_idx];
+                            const T val = x[in_idx];
                             if (val > max_val) {
                                 max_val = val;
                                 max_idx = static_cast<int>(in_idx);
@@ -44,7 +45,8 @@ void maxpool2d_forward_ref(const Tensor& x, Tensor& y, std::vector<int>& argmax,
     }
 }
 
-void maxpool2d_backward_ref(const Tensor& dy, const std::vector<int>& argmax, Tensor& dx) {
+template <typename T>
+void maxpool2d_backward_ref(const BasicTensor<T>& dy, const std::vector<int>& argmax, BasicTensor<T>& dx) {
     assert(dy.numel() == argmax.size());
     dx.zero();
 
@@ -55,3 +57,9 @@ void maxpool2d_backward_ref(const Tensor& dy, const std::vector<int>& argmax, Te
         dx[static_cast<size_t>(in_idx)] += dy[i];
     }
 }
+
+// Explicit instantiations: float (training) and double (gradcheck)
+template void maxpool2d_forward_ref<float>(const BasicTensor<float>& x, BasicTensor<float>& y, std::vector<int>& argmax, int kernel, int stride);
+template void maxpool2d_forward_ref<double>(const BasicTensor<double>& x, BasicTensor<double>& y, std::vector<int>& argmax, int kernel, int stride);
+template void maxpool2d_backward_ref<float>(const BasicTensor<float>& dy, const std::vector<int>& argmax, BasicTensor<float>& dx);
+template void maxpool2d_backward_ref<double>(const BasicTensor<double>& dy, const std::vector<int>& argmax, BasicTensor<double>& dx);

@@ -10,31 +10,34 @@
 #include <stdexcept>
 #include <vector>
 
-struct Tensor {
+// Flat NCHW tensor. Templated on element type so the CPU reference can run in
+// double for gradient checking while everything else uses float.
+template <typename T>
+struct BasicTensor {
     int n = 0;
     int c = 0;
     int h = 0;
     int w = 0;
-    std::vector<float> data;
+    std::vector<T> data;
 
-    Tensor() = default;
+    BasicTensor() = default;
 
-    Tensor(int n_, int c_, int h_, int w_, float init_val = 0.0f)
+    BasicTensor(int n_, int c_, int h_, int w_, T init_val = T(0))
         : n(n_), c(c_), h(h_), w(w_),
           data(static_cast<size_t>(n_) * c_ * h_ * w_, init_val) {}
 
-    Tensor(int n_, int features, float init_val = 0.0f)
-        : Tensor(n_, features, 1, 1, init_val) {}
+    BasicTensor(int n_, int features, T init_val = T(0))
+        : BasicTensor(n_, features, 1, 1, init_val) {}
 
-    explicit Tensor(int length, float init_val = 0.0f)
-        : Tensor(1, length, 1, 1, init_val) {}
+    explicit BasicTensor(int length, T init_val = T(0))
+        : BasicTensor(1, length, 1, 1, init_val) {}
 
     size_t numel() const noexcept { return data.size(); }
-    size_t bytes() const noexcept { return data.size() * sizeof(float); }
+    size_t bytes() const noexcept { return data.size() * sizeof(T); }
     bool empty() const noexcept { return data.empty(); }
 
-    void fill(float val) { std::fill(data.begin(), data.end(), val); }
-    void zero() { fill(0.0f); }
+    void fill(T val) { std::fill(data.begin(), data.end(), val); }
+    void zero() { fill(T(0)); }
 
     void reshape(int n_, int c_, int h_, int w_) {
         const size_t expected = static_cast<size_t>(n_) * c_ * h_ * w_;
@@ -55,45 +58,48 @@ struct Tensor {
         return static_cast<size_t>(ni) * c + ci;
     }
 
-    float& at(int ni, int ci, int hi, int wi) {
+    T& at(int ni, int ci, int hi, int wi) {
         assert(ni >= 0 && ni < n && ci >= 0 && ci < c && hi >= 0 && hi < h && wi >= 0 && wi < w);
         return data[idx(ni, ci, hi, wi)];
     }
 
-    const float& at(int ni, int ci, int hi, int wi) const {
+    const T& at(int ni, int ci, int hi, int wi) const {
         assert(ni >= 0 && ni < n && ci >= 0 && ci < c && hi >= 0 && hi < h && wi >= 0 && wi < w);
         return data[idx(ni, ci, hi, wi)];
     }
 
-    float& at(int ni, int ci) {
+    T& at(int ni, int ci) {
         assert(ni >= 0 && ni < n && ci >= 0 && ci < c);
         return data[idx(ni, ci)];
     }
 
-    const float& at(int ni, int ci) const {
+    const T& at(int ni, int ci) const {
         assert(ni >= 0 && ni < n && ci >= 0 && ci < c);
         return data[idx(ni, ci)];
     }
 
-    float& operator[](size_t i) noexcept { return data[i]; }
-    const float& operator[](size_t i) const noexcept { return data[i]; }
+    T& operator[](size_t i) noexcept { return data[i]; }
+    const T& operator[](size_t i) const noexcept { return data[i]; }
 
-    float* ptr() noexcept { return data.data(); }
-    const float* ptr() const noexcept { return data.data(); }
+    T* ptr() noexcept { return data.data(); }
+    const T* ptr() const noexcept { return data.data(); }
 
-    static Tensor randn(int n_, int c_, int h_, int w_, float mean = 0.0f, float stddev = 1.0f, uint32_t seed = 42) {
-        Tensor t(n_, c_, h_, w_);
+    static BasicTensor randn(int n_, int c_, int h_, int w_, T mean = T(0), T stddev = T(1), uint32_t seed = 42) {
+        BasicTensor t(n_, c_, h_, w_);
         std::mt19937 gen(seed);
-        std::normal_distribution<float> dist(mean, stddev);
-        for (float& v : t.data) {
+        std::normal_distribution<T> dist(mean, stddev);
+        for (T& v : t.data) {
             v = dist(gen);
         }
         return t;
     }
 
-    static Tensor kaiming_normal(int out_c, int in_c, int kh, int kw, uint32_t seed = 42) {
-        const float fan_in = static_cast<float>(in_c * kh * kw);
-        const float stddev = std::sqrt(2.0f / fan_in);
-        return randn(out_c, in_c, kh, kw, 0.0f, stddev, seed);
+    static BasicTensor kaiming_normal(int out_c, int in_c, int kh, int kw, uint32_t seed = 42) {
+        const T fan_in = static_cast<T>(in_c * kh * kw);
+        const T stddev = std::sqrt(T(2) / fan_in);
+        return randn(out_c, in_c, kh, kw, T(0), stddev, seed);
     }
 };
+
+using Tensor  = BasicTensor<float>;   // training / GPU-facing
+using TensorD = BasicTensor<double>;  // gradcheck only

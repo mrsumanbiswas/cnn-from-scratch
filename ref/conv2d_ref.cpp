@@ -1,7 +1,8 @@
 #include "ref.hpp"
 #include <cassert>
 
-void conv2d_forward_ref(const Tensor& x, const Tensor& w, const Tensor& b, Tensor& y,
+template <typename T>
+void conv2d_forward_ref(const BasicTensor<T>& x, const BasicTensor<T>& w, const BasicTensor<T>& b, BasicTensor<T>& y,
                         int pad, int stride) {
     const int N = x.n;
     const int C_in = x.c;
@@ -21,10 +22,10 @@ void conv2d_forward_ref(const Tensor& x, const Tensor& w, const Tensor& b, Tenso
 
     for (int n = 0; n < N; ++n) {
         for (int oc = 0; oc < C_out; ++oc) {
-            const float bias_val = b[oc];
+            const T bias_val = b[oc];
             for (int oh = 0; oh < H_out; ++oh) {
                 for (int ow = 0; ow < W_out; ++ow) {
-                    float sum = bias_val;
+                    T sum = bias_val;
                     for (int ic = 0; ic < C_in; ++ic) {
                         for (int kh = 0; kh < K_h; ++kh) {
                             const int ih = oh * stride - pad + kh;
@@ -43,8 +44,9 @@ void conv2d_forward_ref(const Tensor& x, const Tensor& w, const Tensor& b, Tenso
     }
 }
 
-void conv2d_backward_ref(const Tensor& x, const Tensor& w, const Tensor& dy,
-                         Tensor& dx, Tensor& dw, Tensor& db,
+template <typename T>
+void conv2d_backward_ref(const BasicTensor<T>& x, const BasicTensor<T>& w, const BasicTensor<T>& dy,
+                         BasicTensor<T>& dx, BasicTensor<T>& dw, BasicTensor<T>& db,
                          int pad, int stride) {
     const int N = x.n;
     const int C_in = x.c;
@@ -72,7 +74,7 @@ void conv2d_backward_ref(const Tensor& x, const Tensor& w, const Tensor& dy,
         for (int oc = 0; oc < C_out; ++oc) {
             for (int oh = 0; oh < H_out; ++oh) {
                 for (int ow = 0; ow < W_out; ++ow) {
-                    const float grad_out = dy.at(n, oc, oh, ow);
+                    const T grad_out = dy.at(n, oc, oh, ow);
                     db[oc] += grad_out;
 
                     for (int ic = 0; ic < C_in; ++ic) {
@@ -93,3 +95,9 @@ void conv2d_backward_ref(const Tensor& x, const Tensor& w, const Tensor& dy,
         }
     }
 }
+
+// Explicit instantiations: float (training) and double (gradcheck)
+template void conv2d_forward_ref<float>(const BasicTensor<float>& x, const BasicTensor<float>& w, const BasicTensor<float>& b, BasicTensor<float>& y, int pad, int stride);
+template void conv2d_forward_ref<double>(const BasicTensor<double>& x, const BasicTensor<double>& w, const BasicTensor<double>& b, BasicTensor<double>& y, int pad, int stride);
+template void conv2d_backward_ref<float>(const BasicTensor<float>& x, const BasicTensor<float>& w, const BasicTensor<float>& dy, BasicTensor<float>& dx, BasicTensor<float>& dw, BasicTensor<float>& db, int pad, int stride);
+template void conv2d_backward_ref<double>(const BasicTensor<double>& x, const BasicTensor<double>& w, const BasicTensor<double>& dy, BasicTensor<double>& dx, BasicTensor<double>& dw, BasicTensor<double>& db, int pad, int stride);

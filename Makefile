@@ -39,7 +39,7 @@ build/gradcheck_dbg: tests/gradcheck.cpp $(REF_SRCS) | build
 
 gpu: build/test_kernels
 
-build/test_kernels: tests/test_kernels.cu $(CUDA_SRCS) | build
+build/test_kernels: tests/test_kernels.cu $(CUDA_SRCS) $(REF_SRCS) | build
 	$(NVCC) $(NVCCFLAGS) $^ -o $@
 
 test: cpu

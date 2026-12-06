@@ -24,3 +24,9 @@ Fix: `Tensor` became `BasicTensor<T>` and the reference layers became templates 
 - stb decodes to RGB (grayscale/RGBA are converted), stb_image_resize2 squashes to 128x128, and the pixels are rewritten HWC -> planar CHW so `train_u8.bin` is directly a flat NCHW uint8 tensor.
 - Broken files are logged and skipped. The 90/10 split is a seeded shuffle over the images that survived.
 - Tested on a synthetic set (red "cats", blue "dogs", one corrupt JPEG, one grayscale, one unlabeled): sizes, label order, channel planes, split disjointness and run-to-run determinism all check out, and the ASan/UBSan build is clean.
+
+## M3: GPU kernels (in progress)
+
+- #9 harness: `tests/test_kernels.cu` runs each kernel on random inputs at several sizes (1, 7, 256, 1000003 elements: tiny, non-multiple of the block size, exactly one block, large and odd), downloads the result and compares it with the CPU reference at 1e-4 absolute. NaN/Inf always fails.
+- ReLU forward/backward is the first kernel (one thread per element). `make gpu` now links the reference sources into `test_kernels`.
+- No local `nvcc`, so the harness logic was checked on the laptop by compiling it against stubbed CUDA calls and CPU stand-ins for the kernels; a deliberately broken stand-in is caught. The real GPU run happens on Kaggle.

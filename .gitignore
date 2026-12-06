@@ -27,6 +27,7 @@ data/*
 *.gz
 *.jpg
 *.png
+!docs/images/*.png
 
 # Editor & OS files
 .vscode/

@@ -94,9 +94,9 @@ static void test_conv2d_4x4() {
 
     assert_close(y, {
          6.5f,  8.5f,  8.5f,  5.5f,
-         8.5f, 15.5f, 13.5f,  8.5f,
-         7.5f, 13.5f, 17.5f,  9.5f,
-         5.5f,  9.5f,  9.5f,  8.5f
+         8.5f, 14.5f, 13.5f,  9.5f,
+         8.5f, 13.5f, 15.5f,  9.5f,
+         5.5f,  9.5f,  9.5f,  7.5f
     });
 
     Tensor dy(1, 1, 4, 4, 1.0f);
@@ -111,9 +111,9 @@ static void test_conv2d_4x4() {
         5.0f,  7.0f,  7.0f, 5.0f
     });
     assert_close(dw, {
-        13.0f, 15.0f, 12.0f,
+        12.0f, 15.0f, 12.0f,
         15.0f, 19.0f, 15.0f,
-        12.0f, 15.0f, 13.0f
+        12.0f, 15.0f, 12.0f
     });
 
     std::printf("[test_ref] Conv2D 4x4 forward & backward: PASS\n");

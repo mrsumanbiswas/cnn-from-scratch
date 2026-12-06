@@ -1,14 +1,15 @@
 CXX       := g++
 NVCC      := nvcc
-CXXFLAGS  := -std=c++17 -O3 -Wall -Wextra -Wpedantic -Iinclude -Ithird_party
-DBGFLAGS  := -std=c++17 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Wpedantic -Iinclude -Ithird_party
-NVCCFLAGS := -std=c++17 -O3 -arch=sm_75 -Iinclude -Ithird_party
+CXXFLAGS  := -std=c++20 -O3 -Wall -Wextra -Wpedantic -Iinclude -Ithird_party
+DBGFLAGS  := -std=c++20 -O1 -g -fsanitize=address,undefined -Wall -Wextra -Wpedantic -Iinclude -Ithird_party
+ARCH      ?= sm_75
+NVCCFLAGS := -std=c++20 -O3 -lineinfo -arch=$(ARCH) -Iinclude -Ithird_party
 
 REF_SRCS     := $(wildcard ref/*.cpp)
 DATASET_SRCS := src/dataset.cpp
 CUDA_SRCS    := $(wildcard kernels/*.cu)
 
-.PHONY: all cpu debug gpu test clean
+.PHONY: all cpu prep debug gpu test clean
 
 all: cpu
 
@@ -22,6 +23,11 @@ build/gradcheck: tests/gradcheck.cpp $(REF_SRCS) | build
 
 build/train_cpu: src/train_cpu.cpp $(DATASET_SRCS) $(REF_SRCS) | build
 	$(CXX) $(CXXFLAGS) $^ -o $@
+
+prep: build/prep
+
+build/prep: tools/prep.cpp | build
+	$(CXX) $(CXXFLAGS) $< -o $@
 
 debug: build/test_ref_dbg build/gradcheck_dbg
 
